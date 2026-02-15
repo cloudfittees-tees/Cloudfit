@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloudfit Tees Shop</title>
+
+<style>
+body{
+  font-family:Arial;
+  background:#f5f7fb;
+  margin:0;
+}
+
+header{
+  background:#111;
+  color:white;
+  padding:18px;
+  text-align:center;
+}
+
+.container{
+  max-width:1100px;
+  margin:30px auto;
+  padding:0 15px;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(270px,1fr));
+  gap:20px;
+}
+
+.card{
+  background:white;
+  border-radius:16px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.12);
+  padding:14px;
+}
+
+.card img{
+  width:100%;
+  height:200px;
+  object-fit:cover;
+  border-radius:14px;
+}
+
+h3{
+  margin:10px 0 5px;
+}
+
+p{
+  margin:6px 0;
+  font-size:14px;
+}
+
+/* ✅ Size Buttons */
+.size-btn{
+  display:inline-block;
+  min-width:50px;
+  text-align:center;
+  padding:10px;
+  margin:5px;
+  border-radius:12px;
+  border:2px solid #ccc;
+  font-weight:bold;
+  background:white;
+  color:black;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+
+.size-btn.active{
+  background:#0077ff;
+  color:white;
+  border-color:#0077ff;
+}
+
+/* ✅ Color Circles */
+.colorBox{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  border:2px solid black;
+  display:inline-block;
+  margin:5px;
+  cursor:pointer;
+}
+
+.cartBtn{
+  width:100%;
+  margin-top:12px;
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  background:#00c896;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.cartBtn:hover{
+  background:#009e75;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🛒 Cloudfit Tees Store</h1>
+<p>Select Size + Color & Order Easily</p>
+</header>
+
+<div class="container" id="productContainer"></div>
+
+<script>
+// Load Products
+const products = JSON.parse(localStorage.getItem("products")) || [];
+const container = document.getElementById("productContainer");
+
+// No Products
+if(products.length===0){
+  container.innerHTML="<h2 style='text-align:center'>No Products Available</h2>";
+}
+
+/* ✅ Toggle Multi Size */
+function toggleSize(btn, size, productId){
+
+  let selected = window["sizes_"+productId] || [];
+
+  if(selected.includes(size)){
+    selected = selected.filter(x=>x!==size);
+    btn.classList.remove("active");
+  }else{
+    selected.push(size);
+    btn.classList.add("active");
+  }
+
+  window["sizes_"+productId] = selected;
+}
+
+/* ✅ Select Color */
+function selectColor(btn, color, productId){
+
+  window["color_"+productId] = color;
+
+  let parent = btn.parentElement;
+  parent.querySelectorAll(".colorBox")
+    .forEach(x=>x.style.border="2px solid black");
+
+  btn.style.border="3px solid #0077ff";
+}
+
+/* ✅ Add To Cart */
+function addToCart(id){
+
+  let product = products.find(p=>p.id===id);
+
+  let selectedSizes = window["sizes_"+id] || [];
+  let selectedColor = window["color_"+id] || "";
+
+  // ✅ Size Required ONLY if Product Has Sizes
+  if(product.sizes && product.sizes.length>0){
+    if(selectedSizes.length===0){
+      alert("⚠ Please Select Size!");
+      return;
+    }
+  }
+
+  // ✅ Color Required ONLY if Product Has Colors
+  if(product.colors && product.colors.length>0){
+    if(selectedColor===""){
+      alert("⚠ Please Select Color!");
+      return;
+    }
+  }
+
+  // Save Cart
+  let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+  cart.push({
+    id:product.id,
+    name:product.name,
+    price:product.price,
+    sizes:selectedSizes.length>0 ? selectedSizes : "N/A",
+    color:selectedColor || "N/A"
+  });
+
+  localStorage.setItem("cart",JSON.stringify(cart));
+
+  alert("✅ Added Successfully!\n\n"
+    +"Product: "+product.name+
+    "\nSizes: "+(selectedSizes.length>0?selectedSizes.join(", "):"Not Required")+
+    "\nColor: "+(selectedColor?selectedColor:"Not Required")
+  );
+}
+
+/* ✅ Show Products */
+products.forEach(product=>{
+
+  const card=document.createElement("div");
+  card.className="card";
+
+  card.innerHTML = `
+    <img src="${product.img}">
+    <h3>${product.name}</h3>
+    <p>${product.description}</p>
+    <p><b>Price:</b> ৳${product.price}</p>
+  `;
+
+  /* ✅ Size Section Only If Exists */
+  if(product.sizes && product.sizes.length>0){
+
+    card.innerHTML += `<p><b>Select Size:</b></p>`;
+
+    product.sizes.forEach(sz=>{
+      card.innerHTML += `
+        <span class="size-btn"
+          onclick="toggleSize(this,'${sz}',${product.id})">
+          ${sz}
+        </span>
+      `;
+    });
+  }
+
+  /* ✅ Color Section Only If Exists */
+  if(product.colors && product.colors.length>0){
+
+    card.innerHTML += `<p><b>Select Color:</b></p>`;
+
+    product.colors.forEach(c=>{
+      card.innerHTML += `
+        <span class="colorBox"
+          style="background:${c}"
+          onclick="selectColor(this,'${c}',${product.id})">
+        </span>
+      `;
+    });
+  }
+
+  /* ✅ Add Button */
+  card.innerHTML += `
+    <button class="cartBtn"
+      onclick="addToCart(${product.id})">
+      🛒 Add to Cart
+    </button>
+  `;
+
+  container.appendChild(card);
+
+});
+</script>
+
+</body>
+</html>
